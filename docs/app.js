@@ -12,7 +12,7 @@
 
   const TZ = "Europe/London";
   /* Matches the ?v= on app.js and styles.css in index.html and the number in version.json; bump all three together */
-  const BUILD = "2026101901";
+  const BUILD = "2026120201";
   const FIREBASE_SDK = "https://www.gstatic.com/firebasejs/10.12.2/";
   const CFG = window.GLEN_FIREBASE || null;
   const OWNER_UID = "huUQRRNXqbQIk0spwd1xrh2rDi43";

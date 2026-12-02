@@ -22,19 +22,107 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&display=swap">
-<link rel="stylesheet" href="styles.css?v=2026101901">
+<link rel="stylesheet" href="styles.css?v=2026120201">
 <style>
   :root { color-scheme: light; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
   body { margin: 0; }
   img { max-width: 100%; }
   [hidden] { display: none !important; }
+  /* Opening shot: shown once each time the site or home-screen app is opened, then it clears to the fixtures */
+  .intro { position: fixed; inset: 0; z-index: 1000; overflow: hidden; background: #04110A; cursor: pointer; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
+  html.intro-on, html.intro-on body { overflow: hidden; }
+  .intro-photo { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; object-position: 50% 32%;
+    opacity: 0; transform: scale(1.16); filter: saturate(1.12) contrast(1.08) brightness(0.92); }
+  .intro-shade { position: absolute; inset: 0; z-index: 1; overflow: hidden;
+    background: radial-gradient(130% 85% at 50% 36%, rgba(4,17,10,0) 42%, rgba(4,17,10,.6) 100%),
+      linear-gradient(to bottom, rgba(4,17,10,.5) 0%, rgba(4,17,10,0) 20%, rgba(4,17,10,0) 42%, rgba(4,17,10,.8) 70%, #04110A 100%); }
+  .intro-shade::after { content: ""; position: absolute; inset: -20% -60%; opacity: 0; mix-blend-mode: screen;
+    background: linear-gradient(105deg, transparent 42%, rgba(243,196,49,.22) 50%, transparent 58%); transform: translateX(-60%); }
+  .intro-bar { position: absolute; left: 0; right: 0; z-index: 3; height: 6vh; background: #000; transition: transform .6s ease-in; }
+  .intro-bar.top { top: 0; } .intro-bar.bot { bottom: 0; }
+  .intro-text { position: absolute; left: 0; right: 0; bottom: calc(6vh + 30px + env(safe-area-inset-bottom, 0px)); z-index: 2;
+    display: grid; justify-items: center; text-align: center; padding: 0 20px; color: #F6F2E4; }
+  .intro-crest { width: 64px; height: 64px; border-radius: 50%; border: 2px solid #F3C431; object-fit: cover; box-shadow: 0 8px 28px rgba(0,0,0,.55); opacity: 0; transform: scale(.8); }
+  .intro-kicker { margin: 16px 0 0; font: 700 .8rem/1 "Source Sans 3", system-ui, sans-serif; letter-spacing: .3em; text-transform: uppercase; color: #F3C431; opacity: 0; }
+  .intro-name { margin: 8px 0 0; white-space: nowrap; font: 800 clamp(3.4rem, 18vw, 8rem)/.88 "Big Shoulders Display", "Arial Narrow", sans-serif;
+    text-transform: uppercase; letter-spacing: .03em; text-shadow: 0 6px 34px rgba(0,0,0,.6); opacity: 0; }
+  .intro-rule { display: block; width: 88px; height: 3px; margin-top: 16px; background: #F3C431; transform: scaleX(0); }
+  .intro-sub { margin: 12px 0 0; font: 600 .95rem/1.2 "Source Sans 3", system-ui, sans-serif; letter-spacing: .1em; text-transform: uppercase; color: rgba(246,242,228,.8); opacity: 0; }
+  .intro.go .intro-photo { animation: intro-fade 1.2s ease-out forwards, intro-push 5s cubic-bezier(.2,.6,.3,1) forwards; }
+  .intro.go .intro-shade::after { animation: intro-glint 1.8s .5s ease-in-out forwards; }
+  .intro.go .intro-crest { animation: intro-pop .8s .35s cubic-bezier(.2,.8,.2,1.2) forwards; }
+  .intro.go .intro-kicker { animation: intro-rise .7s .6s ease-out forwards; }
+  .intro.go .intro-name { animation: intro-title 1.2s .7s cubic-bezier(.2,.7,.2,1) forwards; }
+  .intro.go .intro-rule { animation: intro-rule .7s 1.3s ease-out forwards; }
+  .intro.go .intro-sub { animation: intro-rise .7s 1.5s ease-out forwards; }
+  .intro.out { animation: intro-out .7s ease-in forwards; pointer-events: none; }
+  .intro.out .intro-bar.top { transform: translateY(-100%); } .intro.out .intro-bar.bot { transform: translateY(100%); }
+  @keyframes intro-fade { to { opacity: 1; } }
+  @keyframes intro-push { from { transform: scale(1.16) translateY(1.5%); } to { transform: scale(1.03) translateY(0); } }
+  @keyframes intro-glint { 0% { opacity: 0; transform: translateX(-60%); } 30% { opacity: 1; } 100% { opacity: 0; transform: translateX(60%); } }
+  @keyframes intro-pop { to { opacity: 1; transform: none; } }
+  @keyframes intro-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  @keyframes intro-title { from { opacity: 0; letter-spacing: .22em; filter: blur(8px); transform: translateY(10px); } to { opacity: 1; letter-spacing: .03em; filter: none; transform: none; } }
+  @keyframes intro-rule { to { transform: none; } }
+  @keyframes intro-out { to { opacity: 0; visibility: hidden; } }
+  @media (prefers-reduced-motion: reduce) {
+    .intro-photo, .intro-crest { transform: none; }
+    .intro.go .intro-photo, .intro.go .intro-crest, .intro.go .intro-kicker, .intro.go .intro-name, .intro.go .intro-sub { animation: intro-fade .5s ease-out forwards; }
+    .intro-rule { transform: none; } .intro.go .intro-rule { animation: none; }
+    .intro-shade::after { display: none; }
+    .intro-bar { transition: none; }
+    .intro.out { animation-duration: .3s; }
+  }
 </style>
 </head>
 <body>
+<div id="intro" class="intro" aria-hidden="true">
+  <img class="intro-photo" src="intro.webp" alt="" fetchpriority="high">
+  <div class="intro-shade"></div>
+  <div class="intro-text">
+    <img class="intro-crest" src="crest.jpg" alt="">
+    <p class="intro-kicker">Watty Graham's GAC</p>
+    <p class="intro-name">An Gleann</p>
+    <span class="intro-rule"></span>
+    <p class="intro-sub">Fixtures · Results · Live</p>
+  </div>
+  <i class="intro-bar top"></i><i class="intro-bar bot"></i>
+</div>
+<script>
+  /* Once per visit (a reload in the same tab, such as an automatic update, skips it). Tap or any key skips it. */
+  (function () {
+    var el = document.getElementById("intro"), root = document.documentElement, seen = false;
+    try { seen = sessionStorage.getItem("glen-intro") === "1"; sessionStorage.setItem("glen-intro", "1"); } catch (e) {}
+    if (seen) { el.parentNode.removeChild(el); return; }
+    root.classList.add("intro-on");
+    var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var started = false, done = false;
+    function end() {
+      if (done) return;
+      done = true;
+      el.classList.add("out");
+      root.classList.remove("intro-on");
+      setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, reduce ? 350 : 750);
+    }
+    function start() {
+      if (started) return;
+      started = true;
+      el.classList.add("go");
+      setTimeout(end, reduce ? 1600 : 3000);
+    }
+    var img = el.querySelector(".intro-photo");
+    if (img.complete && img.naturalWidth) start();
+    else { img.addEventListener("load", start); img.addEventListener("error", start); }
+    setTimeout(start, 1200);  /* slow signal: carry on without waiting for the photo */
+    setTimeout(end, 6000);    /* never hold up the fixtures for longer than this */
+    el.addEventListener("click", end);
+    window.addEventListener("keydown", end);
+  })();
+</script>
 <div class="wrap" id="app">
   <noscript><p>Turn on JavaScript to see An Gleann's fixtures and results.</p></noscript>
 </div>
 <script src="firebase-config.js"></script>
-<script src="app.js?v=2026101901"></script>
+<script src="app.js?v=2026120201"></script>
 </body>
 </html>
