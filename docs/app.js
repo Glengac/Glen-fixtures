@@ -12,7 +12,7 @@
 
   const TZ = "Europe/London";
   /* Matches the ?v= on app.js and styles.css in index.html and the number in version.json; bump all three together */
-  const BUILD = "2026120201";
+  const BUILD = "2026120202";
   const FIREBASE_SDK = "https://www.gstatic.com/firebasejs/10.12.2/";
   const CFG = window.GLEN_FIREBASE || null;
   const OWNER_UID = "huUQRRNXqbQIk0spwd1xrh2rDi43";
@@ -374,14 +374,17 @@
   /* ---------- shell ---------- */
   const app = $("#app");
   app.innerHTML =
-    '<header class="masthead"><img src="crest.jpg" alt="Watty Graham\'s GAC An Gleann crest" width="76" height="76">' +
-    '<div><p class="club">Watty Graham\'s GAC An Gleann</p><h1>Fixtures &amp; results</h1><p class="irish">Machaire Rátha · Doire</p></div></header>' +
-    '<section id="next" class="panel next" aria-label="Next game" hidden></section>' +
+    '<div class="top">' +
+    '<header class="hero"><img class="hero-photo" src="intro.webp" alt="" width="960" height="665">' +
+    '<div class="hero-in"><img class="hero-crest" src="crest.jpg" alt="Watty Graham\'s GAC An Gleann crest" width="76" height="76">' +
+    '<div><p class="club">Watty Graham\'s GAC An Gleann</p><h1>Fixtures &amp; results</h1><p class="irish">Machaire Rátha · Doire</p></div></div></header>' +
     '<div class="controls"><div class="tabs" role="tablist" aria-label="View">' +
     '<button type="button" role="tab" id="tab-fixtures" data-tab="fixtures">Fixtures <span class="n" id="n-fixtures"></span></button>' +
     '<button type="button" role="tab" id="tab-results" data-tab="results">Results <span class="n" id="n-results"></span></button>' +
     '<button type="button" role="tab" id="tab-live" data-tab="live"><span class="dot" id="live-dot" hidden></span>Live</button>' +
     '</div><div class="picker" id="picker"><label for="team">Team</label><select id="team"><option value="all">All teams</option></select></div></div>' +
+    "</div>" +
+    '<section id="next" class="panel next" aria-label="Next game" hidden></section>' +
     '<main id="view" role="tabpanel"><div class="list"><div class="empty">Loading fixtures…</div></div></main>' +
     '<footer><p>Official fixtures and results from <a href="https://derry.clubandcounty.com/clubs/glen-watty-grahams/" target="_blank" rel="noopener">Derry GAA</a> ' +
     'and <a href="https://ulsterladiesgaelic.com/fixtures/" target="_blank" rel="noopener">Ulster LGFA</a>. ' +
@@ -496,23 +499,86 @@
   }
   function teamLabel() { return state.team === "all" ? "An Gleann" : teamName(state.team); }
 
-  function renderNext(today, upcoming) {
+  /* London wall-clock date and time -> moment in time (ms), whatever the clocks are doing */
+  function londonMs(iso, hhmm) {
+    const p = iso.split("-").map(Number), t = hhmm.split(":").map(Number);
+    const guess = Date.UTC(p[0], p[1] - 1, p[2], t[0], t[1]);
+    const parts = {};
+    new Intl.DateTimeFormat("en-GB", { timeZone: TZ, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })
+      .formatToParts(new Date(guess)).forEach(function (x) { parts[x.type] = +x.value; });
+    const shown = Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute);
+    return guess - (shown - guess);
+  }
+  function countdownHtml(at) {
+    const ms = at - Date.now();
+    if (ms <= 0) return '<span class="cd-now">Throw-in time</span>';
+    const mins = Math.ceil(ms / 60000);
+    const d = Math.floor(mins / 1440), h = Math.floor((mins % 1440) / 60), m = mins % 60;
+    const seg = function (n, one, many) { return '<span class="cd-seg"><b>' + n + "</b>" + (n === 1 ? one : many) + "</span>"; };
+    return '<span class="cd-label">Throw-in in</span>' +
+      (d ? seg(d, "day", "days") : "") + (d || h ? seg(h, "hr", "hrs") : "") + seg(m, "min", "mins");
+  }
+  function agoText(today, iso) {
+    const n = daysBetween(iso, today);
+    if (n <= 0) return "Today";
+    if (n === 1) return "Yesterday";
+    if (n < 7) return n + " days ago";
+    return fmtDate(iso, { day: "numeric", month: "short" });
+  }
+
+  function renderNext(today, upcoming, past) {
     const el = $("#next");
+    if (state.tab !== "fixtures") { el.hidden = true; el.innerHTML = ""; return; }
     const g = upcoming[0];
-    if (!g || state.tab !== "fixtures") { el.hidden = true; el.innerHTML = ""; return; }
+    if (!g) { renderLast(today, past || []); return; }
+    el.className = "panel next";
+    el.setAttribute("aria-label", "Next game");
     const cal = calLinks(g);
     const v = venueOf(g), href = venueHref(v);
+    const at = g.t ? londonMs(g.d, g.t) : null;
     el.innerHTML =
       '<div class="kicker"><span>Next up</span><span class="count">' + esc(relDay(today, g.d)) + "</span>" + (isFinal(g) ? "<span>Final</span>" : "") + "</div>" +
       '<p class="team">' + esc(teamName(g.team)) + " · " + HA[g.ha] + "</p>" +
       '<h2 class="matchup">An Gleann<span class="v">v</span>' + esc(g.opp) + "</h2>" +
       '<p class="when">' + esc(g.t || "Time TBC") + " <span>· " + esc(fmtDate(g.d, { weekday: "long", day: "numeric", month: "long" })) + "</span></p>" +
+      (at ? '<p class="countdown" data-countdown="' + at + '">' + countdownHtml(at) + "</p>" : "") +
       '<p class="comp">' + esc(compLine(g)) + " · " + esc(v.name || (href ? "Venue on map" : "Venue TBC")) + "</p>" +
       '<div class="actions">' +
       (cal ? '<a class="btn primary" href="' + esc(cal.google) + '" target="_blank" rel="noopener">Add to Google Calendar</a>' +
         '<a class="btn" href="' + esc(cal.outlook) + '" target="_blank" rel="noopener">Outlook</a>' : "") +
       (href ? '<a class="btn" href="' + esc(href) + '" target="_blank" rel="noopener">Directions</a>' : "") +
       "</div>";
+    el.hidden = false;
+  }
+  /* nothing coming up: the most recent result takes the spotlight instead */
+  function renderLast(today, past) {
+    const el = $("#next");
+    const g = past.filter(function (x) { return !!outcome(x); })[0];
+    if (!g) { el.hidden = true; el.innerHTML = ""; return; }
+    const o = outcome(g);
+    const a = points(g.us), b = points(g.them);
+    const by = a != null && b != null ? Math.abs(a - b) : 0;
+    const verdict = o === "w" ? "An Gleann won by " + by + (by === 1 ? " point" : " points")
+      : o === "l" ? "An Gleann lost by " + by + (by === 1 ? " point" : " points")
+      : o === "d" ? "A draw" : o === "wo" ? "An Gleann win on a walkover" : "Game conceded";
+    const key = gameReportKey(g);
+    const tool = LIVE.reportKeys && LIVE.reportKeys[key]
+      ? '<button type="button" class="btn primary" data-act="report" data-key="' + esc(key) + '">Match centre</button>'
+      : (o === "w" || o === "l" || o === "d") ? '<button type="button" class="btn primary" data-act="ggraphic" data-key="' + esc(key) + '">Result graphic</button>' : "";
+    const side = function (cls, name, sc) {
+      return '<div class="side ' + cls + '"><span class="nm">' + esc(name) + "</span>" +
+        (sc ? '<span class="sc">' + esc(sc) + '</span><span class="tt">' + points(sc) + " pts</span>" : "") + "</div>";
+    };
+    el.className = "panel next spot";
+    el.setAttribute("aria-label", "Latest result");
+    el.innerHTML =
+      '<div class="kicker"><span>Latest result</span><span class="count">' + esc(agoText(today, g.d)) + "</span>" + (isFinal(g) ? "<span>Final</span>" : "") + "</div>" +
+      '<p class="team">' + esc(teamName(g.team)) + " · " + HA[g.ha] + "</p>" +
+      '<div class="sides">' + side("glen", "An Gleann", (o === "w" || o === "l" || o === "d") ? g.us : "") +
+      '<span class="vs">v</span>' + side("opp", g.opp, (o === "w" || o === "l" || o === "d") ? g.them : "") + "</div>" +
+      '<p class="verdict ' + o + '">' + esc(verdict) + "</p>" +
+      '<p class="comp">' + esc(compLine(g)) + " · " + esc(fmtDate(g.d, { weekday: "long", day: "numeric", month: "long" })) + "</p>" +
+      '<div class="actions">' + tool + '<button type="button" class="btn" data-tab="results">All results</button></div>';
     el.hidden = false;
   }
 
@@ -1055,7 +1121,7 @@
     ["fixtures", "results", "live"].forEach(function (t) { $("#tab-" + t).setAttribute("aria-selected", String(state.tab === t)); });
     $("#live-dot").hidden = !LIVE.matches.some(isActive);
     $("#picker").hidden = state.tab === "live";
-    renderNext(today, s.upcoming);
+    renderNext(today, s.upcoming, s.past);
     /* keep anything typed into the "start another game" form across live updates */
     const keep = {};
     ["setup-fixture", "setup-team", "setup-opp", "setup-venue", "setup-ha", "setup-half"].forEach(function (id) { const el = $("#" + id); if (el) keep[id] = el.value; });
@@ -1065,6 +1131,10 @@
     if (so && sf) so.hidden = sf.value !== "other";
   }
   setInterval(function () {
+    document.querySelectorAll("[data-countdown]").forEach(function (el) {
+      const html = countdownHtml(+el.getAttribute("data-countdown"));
+      if (el.innerHTML !== html) el.innerHTML = html;
+    });
     document.querySelectorAll("[data-clock]").forEach(function (el) {
       const m = matchById(el.getAttribute("data-clock"));
       if (m) el.textContent = clockText(m);
