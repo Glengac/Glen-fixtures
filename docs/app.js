@@ -12,7 +12,7 @@
 
   const TZ = "Europe/London";
   /* Matches the ?v= on app.js and styles.css in index.html and the number in version.json; bump all three together */
-  const BUILD = "2026120202";
+  const BUILD = "2026120203";
   const FIREBASE_SDK = "https://www.gstatic.com/firebasejs/10.12.2/";
   const CFG = window.GLEN_FIREBASE || null;
   const OWNER_UID = "huUQRRNXqbQIk0spwd1xrh2rDi43";
@@ -375,7 +375,7 @@
   const app = $("#app");
   app.innerHTML =
     '<div class="top">' +
-    '<header class="hero"><img class="hero-photo" src="intro.webp" alt="" width="960" height="665">' +
+    '<header class="hero"><img class="hero-photo" src="header.webp" alt="" width="1320" height="558">' +
     '<div class="hero-in"><img class="hero-crest" src="crest.jpg" alt="Watty Graham\'s GAC An Gleann crest" width="76" height="76">' +
     '<div><p class="club">Watty Graham\'s GAC An Gleann</p><h1>Fixtures &amp; results</h1><p class="irish">Machaire Rátha · Doire</p></div></div></header>' +
     '<div class="controls"><div class="tabs" role="tablist" aria-label="View">' +

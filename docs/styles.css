@@ -87,24 +87,19 @@ button:disabled { opacity: 0.5; cursor: default; }
   /* paints the band and its gold edge out to both sides of the screen without making the page wider */
   border-image: linear-gradient(to bottom, var(--band) calc(100% - 4px), var(--gold) calc(100% - 4px)) fill 0 / 0 / 0 100vmax;
 }
+/* header photo (trophies at sunset) sits above the title and fades into the green band */
 .hero {
-  position: relative; overflow: hidden; isolation: isolate;
-  margin-inline: -16px; min-height: 250px;
-  display: grid; align-items: end;
+  position: relative; isolation: isolate;
+  margin-inline: -16px;
+  display: grid;
 }
 .hero-photo {
-  position: absolute; inset: 0; z-index: -2;
-  width: 100%; height: 100%; max-width: none;
-  object-fit: cover; object-position: 50% 26%;
-  filter: saturate(1.08) contrast(1.05);
+  display: block; width: 100%; max-width: none; height: auto;
+  aspect-ratio: 1.8; object-fit: cover; object-position: 90% 50%;
+  -webkit-mask-image: linear-gradient(to bottom, #000 62%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 62%, transparent 100%);
 }
-.hero::after {
-  content: ""; position: absolute; inset: 0; z-index: -1;
-  background:
-    linear-gradient(to bottom, rgba(0, 0, 0, 0.22), rgba(0, 0, 0, 0) 28%),
-    linear-gradient(to bottom, transparent 24%, var(--band) 97%);
-}
-.hero-in { display: flex; align-items: center; gap: 14px; padding: 0 16px 2px; }
+.hero-in { position: relative; display: flex; align-items: center; gap: 14px; margin-top: -38px; padding: 0 16px 2px; }
 .hero-crest {
   width: 64px; height: 64px; flex: none; object-fit: cover;
   border-radius: 14px; border: 2px solid var(--gold);
@@ -484,7 +479,15 @@ footer p { margin: 0; }
 
 @media (min-width: 640px) {
   .controls { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; }
-  .hero { margin-inline: 0; min-height: 300px; -webkit-mask-image: linear-gradient(to right, transparent, #000 10%, #000 90%, transparent); mask-image: linear-gradient(to right, transparent, #000 10%, #000 90%, transparent); }
+  .hero { margin-inline: 0; }
+  .hero-photo {
+    aspect-ratio: 1320 / 558; object-position: 50% 50%;
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 9%, #000 91%, transparent), linear-gradient(to bottom, #000 60%, transparent 100%);
+    -webkit-mask-composite: source-in;
+    mask-image: linear-gradient(to right, transparent, #000 9%, #000 91%, transparent), linear-gradient(to bottom, #000 60%, transparent 100%);
+    mask-composite: intersect;
+  }
+  .hero-in { margin-top: -54px; }
   .hero-in { padding-inline: 8px; }
   .hero h1 { font-size: 2.9rem; }
   .hero-crest { width: 76px; height: 76px; }
